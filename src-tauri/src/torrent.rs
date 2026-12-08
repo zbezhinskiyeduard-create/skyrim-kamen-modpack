@@ -1,6 +1,9 @@
 use crate::config::ProgressEvent;
 use anyhow::{anyhow, Context, Result};
-use librqbit::{AddTorrent, AddTorrentOptions, ManagedTorrent, Session, SessionOptions};
+use librqbit::{
+    AddTorrent, AddTorrentOptions, ManagedTorrent, Session, SessionOptions, TorrentStatsState,
+};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -11,11 +14,50 @@ pub struct SeedingSession {
     pub handle: Arc<ManagedTorrent>,
 }
 
+/// Verified working public HTTP + UDP trackers injected as fallback alongside torrent's own list.
+const EXTRA_TRACKERS: &[&str] = &[
+    "http://tracker.opentrackr.org:1337/announce",
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://open.demonii.com:1337/announce",
+    "http://t.overflow.biz:6969/announce",
+];
+
+fn build_session_options() -> SessionOptions {
+    SessionOptions {
+        disable_dht: false,
+        disable_dht_persistence: true,
+        persistence: None,
+        listen_port_range: Some(51413..52413),
+        enable_upnp_port_forwarding: true,
+        fastresume: true,
+        ..Default::default()
+    }
+}
+
+fn parse_socket_addrs(raw: &[String]) -> Vec<SocketAddr> {
+    let mut out = Vec::new();
+    for s in raw {
+        for part in s.split([',', ';', ' ', '\n', '\r']) {
+            let trimmed = part.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Ok(addr) = trimmed.parse::<SocketAddr>() {
+                out.push(addr);
+            }
+        }
+    }
+    out
+}
+
 /// Downloads a torrent (from magnet URI, HTTP `.torrent` URL, or local `.torrent` file)
-/// into `output_dir`, streaming real-time progress events until complete or cancelled.
+/// into `output_dir`, properly distinguishing disk Initialization from Live peer download,
+/// with UPnP port forwarding, HTTP+UDP trackers, and optional direct peer addresses.
 pub async fn download_base_torrent<F>(
     source: &str,
     torrent_bytes: Option<Vec<u8>>,
+    direct_peers: &[String],
     output_dir: &Path,
     cancel: &Arc<AtomicBool>,
     on_progress: F,
@@ -28,7 +70,7 @@ where
     on_progress(ProgressEvent {
         phase: "torrent".into(),
         title: "Подключение к торрент-сети...".into(),
-        detail: "Поиск пиров и метаданных (DHT + трекеры)".into(),
+        detail: "Запуск DHT, UPnP и опрос трекеров".into(),
         percent: None,
         speed_bps: 0,
         downloaded_bytes: 0,
@@ -37,13 +79,7 @@ where
         active: true,
     });
 
-    let opts = SessionOptions {
-        disable_dht: false,
-        persistence: None,
-        ..Default::default()
-    };
-
-    let session = Session::new_with_opts(output_dir.to_path_buf(), opts)
+    let session = Session::new_with_opts(output_dir.to_path_buf(), build_session_options())
         .await
         .context("Не удалось инициализировать встроенный BitTorrent-движок")?;
 
@@ -57,8 +93,16 @@ where
         AddTorrent::from_url(source)
     };
 
+    let parsed_peers = parse_socket_addrs(direct_peers);
     let add_opts = AddTorrentOptions {
         overwrite: true,
+        force_tracker_interval: Some(Duration::from_secs(25)),
+        trackers: Some(EXTRA_TRACKERS.iter().map(|s| (*s).to_string()).collect()),
+        initial_peers: if parsed_peers.is_empty() {
+            None
+        } else {
+            Some(parsed_peers)
+        },
         ..Default::default()
     };
 
@@ -87,40 +131,82 @@ where
             None
         };
 
-        let (speed_bps, peers) = if let Some(live) = &stats.live {
-            let bps = (live.download_speed.mbps * 1_000_000.0 / 8.0) as u64;
-            (bps, live.snapshot.peer_stats.live)
-        } else {
-            (0, 0)
-        };
+        match stats.state {
+            TorrentStatsState::Initializing => {
+                // During Initializing, progress_bytes tracks local disk check / allocation — NOT network download!
+                on_progress(ProgressEvent {
+                    phase: "torrent".into(),
+                    title: "Проверка и подготовка файлов на диске...".into(),
+                    detail: format!(
+                        "Подготовка места под кэш базы · {:.2} / {:.2} ГБ (после этого начнётся поиск пиров)",
+                        done as f64 / (1024.0 * 1024.0 * 1024.0),
+                        total as f64 / (1024.0 * 1024.0 * 1024.0)
+                    ),
+                    percent: pct,
+                    speed_bps: 0,
+                    downloaded_bytes: done,
+                    total_bytes: total,
+                    peers: 0,
+                    active: true,
+                });
+            }
+            TorrentStatsState::Error => {
+                let err_msg = stats
+                    .error
+                    .unwrap_or_else(|| "Неизвестная ошибка торрент-движка".into());
+                session.stop().await;
+                return Err(anyhow!("Ошибка торрента: {}", err_msg));
+            }
+            TorrentStatsState::Live | TorrentStatsState::Paused => {
+                let (speed_bps, live_peers, seen_peers, connecting_peers) =
+                    if let Some(live) = &stats.live {
+                        let bps = (live.download_speed.mbps * 1_000_000.0 / 8.0) as u64;
+                        let ps = &live.snapshot.peer_stats;
+                        (bps, ps.live, ps.seen, ps.connecting)
+                    } else {
+                        (0, 0, 0, 0)
+                    };
 
-        let detail = if stats.finished {
-            "Загрузка завершена — подготовка к распаковке".to_string()
-        } else if total == 0 {
-            format!("Получение метаданных торрента · пиров: {}", peers)
-        } else {
-            format!(
-                "Скачивание базы · пиров: {} · {:.2} / {:.2} ГБ",
-                peers,
-                done as f64 / (1024.0 * 1024.0 * 1024.0),
-                total as f64 / (1024.0 * 1024.0 * 1024.0)
-            )
-        };
+                let detail = if stats.finished {
+                    "Загрузка завершена — подготовка к распаковке".to_string()
+                } else if total == 0 {
+                    format!(
+                        "Получение метаданных торрента · пиров: {} (найдено: {})",
+                        live_peers, seen_peers
+                    )
+                } else if live_peers == 0 {
+                    format!(
+                        "Поиск сидов (найдено: {}, подключение: {}) · {:.2} / {:.2} ГБ",
+                        seen_peers,
+                        connecting_peers,
+                        done as f64 / (1024.0 * 1024.0 * 1024.0),
+                        total as f64 / (1024.0 * 1024.0 * 1024.0)
+                    )
+                } else {
+                    format!(
+                        "Скачивание базы · активных пиров: {} · {:.2} / {:.2} ГБ",
+                        live_peers,
+                        done as f64 / (1024.0 * 1024.0 * 1024.0),
+                        total as f64 / (1024.0 * 1024.0 * 1024.0)
+                    )
+                };
 
-        on_progress(ProgressEvent {
-            phase: "torrent".into(),
-            title: "Скачивание базы Kamen Modpack".into(),
-            detail,
-            percent: pct,
-            speed_bps,
-            downloaded_bytes: done,
-            total_bytes: total,
-            peers,
-            active: true,
-        });
+                on_progress(ProgressEvent {
+                    phase: "torrent".into(),
+                    title: "Скачивание базы Kamen Modpack".into(),
+                    detail,
+                    percent: pct,
+                    speed_bps,
+                    downloaded_bytes: done,
+                    total_bytes: total,
+                    peers: live_peers,
+                    active: true,
+                });
 
-        if stats.finished {
-            break;
+                if stats.finished {
+                    break;
+                }
+            }
         }
 
         tokio::time::sleep(Duration::from_millis(500)).await;
@@ -136,12 +222,7 @@ pub async fn start_seeding(
     torrent_bytes: Option<Vec<u8>>,
     cache_dir: &Path,
 ) -> Result<SeedingSession> {
-    let opts = SessionOptions {
-        disable_dht: false,
-        persistence: None,
-        ..Default::default()
-    };
-    let session = Session::new_with_opts(cache_dir.to_path_buf(), opts)
+    let session = Session::new_with_opts(cache_dir.to_path_buf(), build_session_options())
         .await
         .context("Не удалось запустить раздачу")?;
 
@@ -158,6 +239,7 @@ pub async fn start_seeding(
             add,
             Some(AddTorrentOptions {
                 overwrite: true,
+                trackers: Some(EXTRA_TRACKERS.iter().map(|s| (*s).to_string()).collect()),
                 ..Default::default()
             }),
         )

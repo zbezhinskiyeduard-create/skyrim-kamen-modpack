@@ -6,6 +6,8 @@ const appWindow = getCurrentWindow();
 
 let currentStatus = null;
 let primaryAction = "check"; // "install" | "update" | "play" | "check"
+let isTaskActive = false;
+let isCancelling = false;
 
 const el = (id) => document.getElementById(id);
 
@@ -13,6 +15,7 @@ const ICONS = {
   play: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
   install: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   update: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>`,
+  cancel: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
 };
 
 function fmtBytes(bytes) {
@@ -32,7 +35,7 @@ function fmtSpeed(bps) {
   return `${fmtBytes(bps)}/с`;
 }
 
-function setProgress({ title, detail, percent, speed_bps, peers, active }) {
+function setProgress({ title, detail, percent, speed_bps, peers, active, cancellable = true }) {
   if (title !== undefined) el("status-title").textContent = title;
   if (detail !== undefined) el("status-detail").textContent = detail;
 
@@ -53,13 +56,31 @@ function setProgress({ title, detail, percent, speed_bps, peers, active }) {
   if (peers > 0) metrics.push(`пиров: ${peers}`);
   el("status-metrics").textContent = metrics.join("  ");
 
-  el("btn-cancel").hidden = !active;
+  const wasActive = isTaskActive;
+  isTaskActive = Boolean(active && cancellable);
+  if (!isTaskActive) {
+    isCancelling = false;
+  }
   setControlsBusy(Boolean(active));
+
+  // Morph single primary CTA button into "Отменить" while any cancellable install/update/verify runs!
+  const btn = el("btn-primary");
+  if (isTaskActive) {
+    btn.classList.add("is-cancel");
+    btn.disabled = isCancelling;
+    el("cta-icon").innerHTML = ICONS.cancel;
+    el("cta-label").textContent = isCancelling ? "Отмена..." : "Отменить";
+  } else if (active) {
+    btn.classList.remove("is-cancel");
+    btn.disabled = true;
+  } else if (wasActive) {
+    btn.classList.remove("is-cancel");
+    if (currentStatus) renderPrimaryCta(currentStatus);
+  }
 }
 
 function setControlsBusy(busy) {
   const ids = [
-    "btn-primary",
     "btn-verify",
     "btn-open-mo2",
     "btn-local-install",
@@ -72,6 +93,37 @@ function setControlsBusy(busy) {
   for (const id of ids) {
     const node = el(id);
     if (node) node.disabled = busy;
+  }
+}
+
+function renderPrimaryCta(st) {
+  const btn = el("btn-primary");
+  const ctaLabel = el("cta-label");
+  const ctaIcon = el("cta-icon");
+
+  if (isTaskActive || st.busy) {
+    btn.classList.add("is-cancel");
+    btn.disabled = isCancelling;
+    ctaIcon.innerHTML = ICONS.cancel;
+    ctaLabel.textContent = isCancelling ? "Отмена..." : "Отменить";
+    return;
+  }
+
+  btn.classList.remove("is-cancel");
+  btn.disabled = false;
+
+  if (!st.is_installed) {
+    primaryAction = "install";
+    ctaLabel.textContent = "Установить сборку";
+    ctaIcon.innerHTML = ICONS.install;
+  } else if (st.update_available) {
+    primaryAction = "update";
+    ctaLabel.textContent = `Обновить (${fmtBytes(st.pending_patch_bytes)})`;
+    ctaIcon.innerHTML = ICONS.update;
+  } else {
+    primaryAction = "play";
+    ctaLabel.textContent = "Играть";
+    ctaIcon.innerHTML = ICONS.play;
   }
 }
 
@@ -210,41 +262,21 @@ function renderStatus(st) {
   el("btn-open-mo2").disabled = st.busy || !st.is_installed;
 
   // Primary CTA state + icon
-  const btn = el("btn-primary");
-  const ctaLabel = el("cta-label");
-  const ctaIcon = el("cta-icon");
-
-  if (!st.is_installed) {
-    primaryAction = "install";
-    ctaLabel.textContent = "Установить сборку";
-    ctaIcon.innerHTML = ICONS.install;
-    if (!st.busy) {
+  renderPrimaryCta(st);
+  if (!st.busy && !isTaskActive) {
+    if (!st.is_installed) {
       const dlInfo = st.remote_latest?.base?.total_download_bytes
         ? `Размер базы: ~${fmtBytes(st.remote_latest.base.total_download_bytes)} (встроенный торрент с паузой и докачкой).`
         : "Выберите папку установки и скачайте базу через торрент или из локальной папки.";
       el("status-title").textContent = "Сборка не установлена";
       el("status-detail").textContent = dlInfo;
-    }
-  } else if (st.update_available) {
-    primaryAction = "update";
-    ctaLabel.textContent = `Обновить (${fmtBytes(st.pending_patch_bytes)})`;
-    ctaIcon.innerHTML = ICONS.update;
-    if (!st.busy) {
+    } else if (st.update_available) {
       el("status-title").textContent = `Доступно обновление до v${st.remote_latest.latest_version}`;
       el("status-detail").textContent = `Будет применено патчей: ${st.pending_patch_count}. Сейвы и настройки графики не затронутся.`;
-    }
-  } else {
-    primaryAction = "play";
-    ctaLabel.textContent = "Играть";
-    ctaIcon.innerHTML = ICONS.play;
-    if (!st.busy) {
+    } else {
       el("status-title").textContent = `Установлена актуальная версия v${st.installed_version}`;
       el("status-detail").textContent = "Запуск сразу через SKSE (Mod Organizer 2 настроен автоматически).";
     }
-  }
-
-  if (!st.busy) {
-    btn.disabled = false;
   }
 }
 
@@ -256,6 +288,7 @@ async function refreshAll() {
     speed_bps: 0,
     peers: 0,
     active: true,
+    cancellable: false,
   });
   try {
     const st = await invoke("check_remote_updates");
@@ -283,6 +316,17 @@ el("btn-quick-dir").addEventListener("click", async () => {
 });
 
 el("btn-primary").addEventListener("click", async () => {
+  // If any task is currently running, the primary button IS the Cancel button!
+  if (isTaskActive) {
+    if (isCancelling) return;
+    isCancelling = true;
+    el("btn-primary").disabled = true;
+    el("cta-label").textContent = "Отмена...";
+    el("status-detail").textContent = "Остановка операции и освобождение файлов...";
+    await invoke("cancel_active_task");
+    return;
+  }
+
   if (!currentStatus) return;
   try {
     if (primaryAction === "play") {
@@ -290,21 +334,25 @@ el("btn-primary").addEventListener("click", async () => {
       el("status-title").textContent = "Запуск Skyrim SE (SKSE)...";
       el("status-detail").textContent = "Окно игры откроется через несколько секунд. Убедитесь, что Steam запущен.";
     } else if (primaryAction === "update") {
+      setProgress({ title: "Запуск обновления...", detail: "Подключение к GitHub Releases", percent: null, speed_bps: 0, peers: 0, active: true });
       const st = await invoke("apply_updates");
+      setProgress({ active: false, percent: 100 });
       renderStatus(st);
     } else if (primaryAction === "install") {
+      setProgress({ title: "Подготовка к установке...", detail: "Инициализация торрент-движка", percent: null, speed_bps: 0, peers: 0, active: true });
       const st = await invoke("start_install_base", {
         sourceMode: "torrent",
         localFolder: null,
         torrentOverride: null,
       });
+      setProgress({ active: false, percent: st.is_installed ? 100 : 0 });
       renderStatus(st);
     } else {
       await refreshAll();
     }
   } catch (err) {
     setProgress({
-      title: "Не удалось выполнить действие",
+      title: "Операция остановлена",
       detail: String(err),
       percent: 0,
       active: false,
@@ -312,11 +360,6 @@ el("btn-primary").addEventListener("click", async () => {
     const st = await invoke("get_launcher_status");
     renderStatus(st);
   }
-});
-
-el("btn-cancel").addEventListener("click", async () => {
-  await invoke("cancel_active_task");
-  el("status-detail").textContent = "Отмена операции...";
 });
 
 el("btn-verify").addEventListener("click", async () => {
@@ -414,6 +457,7 @@ function openSettingsModal() {
     ? "Токен сохранён (введите новый для замены)"
     : "Не задан (публичный доступ)";
   el("inp-torrent-src").value = currentStatus.custom_torrent_source || "";
+  el("inp-direct-peer").value = currentStatus.direct_peer || "";
   el("inp-keep-seed").checked = Boolean(currentStatus.keep_seed_archives);
   settingsDlg.showModal();
 }
@@ -467,6 +511,7 @@ el("settings-form").addEventListener("submit", async (e) => {
       githubToken: tokInput.length > 0 ? tokInput : null,
       keepSeedArchives: el("inp-keep-seed").checked,
       customTorrentSource: el("inp-torrent-src").value,
+      directPeer: el("inp-direct-peer").value,
     });
     renderStatus(st);
     settingsDlg.close("save");

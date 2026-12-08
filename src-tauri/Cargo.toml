@@ -1,6 +1,6 @@
 [package]
 name = "kamen-modpack-launcher"
-version = "1.0.0"
+version = "1.0.1"
 description = "Kamen Modpack — установщик, автообновление и запуск"
 authors = ["KamenModpack"]
 edition = "2021"

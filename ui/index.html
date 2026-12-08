@@ -196,7 +196,6 @@
       </div>
 
       <div class="cta-zone">
-        <button type="button" class="btn-cancel" id="btn-cancel" hidden>Отмена</button>
         <button type="button" class="btn-primary" id="btn-primary">
           <span class="cta-icon" id="cta-icon" aria-hidden="true"></span>
           <span id="cta-label">Проверить</span>
@@ -247,6 +246,12 @@
             <input id="inp-torrent-src" type="text" aria-describedby="hint-torrent-src" placeholder="Автоматически с GitHub">
             <button type="button" class="btn-secondary" id="btn-browse-torrent">Выбрать .torrent</button>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-direct-peer">Прямой адрес сида — IP:порт (опционально, например Radmin VPN)</label>
+          <span class="field-hint" id="hint-direct-peer">Если трекеры или NAT мешают найти сида, укажите адрес напрямую, например 26.136.232.40:60151.</span>
+          <input id="inp-direct-peer" type="text" aria-describedby="hint-direct-peer" placeholder="Автоматически через трекеры и DHT">
         </div>
 
         <label class="checkbox-field">

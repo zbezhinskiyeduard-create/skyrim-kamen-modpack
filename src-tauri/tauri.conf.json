@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Kamen Modpack Launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "com.kamen.modpack.launcher",
   "build": {
     "frontendDist": "../ui"

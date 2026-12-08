@@ -16,6 +16,8 @@ pub struct LauncherSettings {
     pub keep_seed_archives: bool,
     #[serde(default)]
     pub custom_torrent_source: String,
+    #[serde(default)]
+    pub direct_peer: String,
 }
 
 impl Default for LauncherSettings {
@@ -26,6 +28,7 @@ impl Default for LauncherSettings {
             github_token: String::new(),
             keep_seed_archives: false,
             custom_torrent_source: String::new(),
+            direct_peer: String::new(),
         }
     }
 }
@@ -150,6 +153,8 @@ pub struct BaseReleaseInfo {
     pub total_download_bytes: u64,
     #[serde(default)]
     pub total_installed_bytes: u64,
+    #[serde(default)]
+    pub initial_peers: Vec<String>,
     #[serde(default)]
     pub packs: Vec<BasePackInfo>,
 }

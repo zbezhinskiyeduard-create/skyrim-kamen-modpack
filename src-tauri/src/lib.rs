@@ -53,6 +53,7 @@ pub struct LauncherStatus {
     pub github_token_set: bool,
     pub keep_seed_archives: bool,
     pub custom_torrent_source: String,
+    pub direct_peer: String,
     pub is_installed: bool,
     pub installed_version: Option<String>,
     pub free_disk_bytes: u64,
@@ -163,6 +164,7 @@ async fn build_status(state: &AppState, remote_err_override: Option<String>) -> 
         github_token_set: !settings.github_token.trim().is_empty(),
         keep_seed_archives: settings.keep_seed_archives,
         custom_torrent_source: settings.custom_torrent_source,
+        direct_peer: settings.direct_peer,
         is_installed: inst_state.is_some(),
         installed_version,
         free_disk_bytes,
@@ -273,6 +275,7 @@ async fn save_launcher_settings(
     github_token: Option<String>,
     keep_seed_archives: bool,
     custom_torrent_source: String,
+    direct_peer: Option<String>,
 ) -> Result<LauncherStatus, String> {
     {
         let mut s = state.settings.lock().unwrap();
@@ -288,6 +291,9 @@ async fn save_launcher_settings(
         }
         s.keep_seed_archives = keep_seed_archives;
         s.custom_torrent_source = custom_torrent_source.trim().to_string();
+        if let Some(dp) = direct_peer {
+            s.direct_peer = dp.trim().to_string();
+        }
         save_settings(&s).map_err(|e| e.to_string())?;
     }
     Ok(build_status(&state, None).await)
@@ -477,10 +483,23 @@ async fn start_install_base(
                 ));
             }
 
+            let mut direct_peers = Vec::new();
+            if !settings.direct_peer.trim().is_empty() {
+                direct_peers.push(settings.direct_peer.trim().to_string());
+            }
+            if let Some(ref rl) = remote {
+                for p in &rl.base.initial_peers {
+                    if !p.trim().is_empty() {
+                        direct_peers.push(p.trim().to_string());
+                    }
+                }
+            }
+
             let app_cb = app.clone();
             torrent::download_base_torrent(
                 &source_str,
                 torrent_bytes,
+                &direct_peers,
                 &cache_base,
                 &cancel,
                 move |ev| emit_progress(&app_cb, ev),
