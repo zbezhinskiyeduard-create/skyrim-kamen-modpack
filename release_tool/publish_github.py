@@ -24,13 +24,17 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = SCRIPT_DIR / "config.json"
 
 
-def get_token_from_git_credential() -> str | None:
+def get_token_from_git_credential(username: str = "") -> str | None:
     try:
         env = dict(os.environ)
         env["GCM_INTERACTIVE"] = "never"
+        req_lines = ["protocol=https", "host=github.com"]
+        if username:
+            req_lines.append(f"username={username}")
+        req_str = "\n".join(req_lines) + "\n\n"
         proc = subprocess.run(
             ["git", "credential", "fill"],
-            input="protocol=https\nhost=github.com\n\n",
+            input=req_str,
             text=True,
             capture_output=True,
             env=env,
@@ -96,7 +100,8 @@ def main():
     if not rel_dir.is_dir():
         raise FileNotFoundError(f"Release directory not found: {rel_dir}")
 
-    token = args.token.strip() or os.environ.get("GITHUB_TOKEN", "").strip() or (get_token_from_git_credential() or "")
+    repo_owner = repo.split("/")[0] if "/" in repo else ""
+    token = args.token.strip() or os.environ.get("GITHUB_TOKEN", "").strip() or (get_token_from_git_credential(repo_owner) or "")
     if not token:
         print("ERROR: No GitHub token found! Set GITHUB_TOKEN env var, pass --token, or sign in via Git Credential Manager.")
         sys.exit(1)
