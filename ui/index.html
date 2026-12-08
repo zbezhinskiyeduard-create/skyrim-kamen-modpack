@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kamen Modpack</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Custom frameless Nordic titlebar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-brand" data-tauri-drag-region>
+        <img class="brand-crest" src="assets/crest_emblem.png" alt="" aria-hidden="true">
+        <span class="brand-name" data-tauri-drag-region>Kamen Modpack</span>
+        <span class="brand-ver" id="launcher-ver-label">v1.0.0</span>
+        <span class="conn-pill" id="conn-pill" data-state="checking">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="conn-pill-text">Проверка GitHub</span>
+        </span>
+      </div>
+      <div class="titlebar-actions">
+        <button type="button" class="win-btn" id="btn-refresh" aria-label="Проверить обновления" title="Проверить обновления">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button type="button" class="win-btn" id="btn-open-settings" aria-label="Настройки лаунчера" title="Настройки">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button type="button" class="win-btn" id="btn-minimize" aria-label="Свернуть окно">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <button type="button" class="win-btn win-close" id="btn-close" aria-label="Закрыть лаунчер">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="6" y1="6" x2="18" y2="18"/>
+            <line x1="18" y1="6" x2="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main split workspace: Atmospheric Snow Dragon Hero (left) + Forged Stone Rail (right) -->
+    <div class="workspace">
+      <main class="hero-stage">
+        <div class="hero-backdrop" aria-hidden="true"></div>
+        <img class="hero-corner hero-corner-tl" src="assets/corner_filigree.png" alt="" aria-hidden="true">
+        <img class="hero-corner hero-corner-tr" src="assets/corner_filigree.png" alt="" aria-hidden="true">
+
+        <div class="hero-logo-wrap">
+          <img class="hero-logo" src="assets/logo.png" alt="Kamen Modpack — Skyrim Special Edition">
+          <h1 class="visually-hidden">Kamen Modpack — лаунчер и установщик сборки</h1>
+        </div>
+
+        <div class="hero-content">
+          <p class="hero-tagline">
+            Автономная ролевая сборка Skyrim SE с собственной системой характера, диалогов, последствий и квестовых развилок.
+          </p>
+
+          <ul class="edition-strip" aria-label="Характеристики сборки">
+            <li class="edition-chip">Skyrim SE 1.7.104</li>
+            <li class="edition-chip">341 мод · Автономная база</li>
+            <li class="edition-chip">Дельта-обновления</li>
+          </ul>
+
+          <!-- Contextual slim banners -->
+          <div class="notice-banner" id="launcher-update-banner" hidden>
+            <div class="notice-text">
+              <strong id="launcher-update-title">Доступна новая версия лаунчера</strong>
+              <span id="launcher-update-sub">Рекомендуется обновить перед загрузкой патчей.</span>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-self-update">Обновить</button>
+          </div>
+
+          <div class="notice-banner notice-warn" id="vcredist-banner" hidden>
+            <div class="notice-text">
+              <strong>Требуется Visual C++ 2015–2022 (x64)</strong>
+              <span>Без него SKSE-плагины и интерфейс персонажа не запустятся.</span>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-install-vcredist">Установить</button>
+          </div>
+
+          <div class="notice-banner" id="remote-notice-banner" hidden>
+            <div class="notice-text">
+              <strong id="remote-notice-title">Статус GitHub</strong>
+              <span id="remote-notice-text"></span>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-error-settings">Настроить</button>
+          </div>
+        </div>
+      </main>
+
+      <aside class="rail" aria-label="Состояние и управление сборкой">
+        <div class="rail-stone-tex" aria-hidden="true"></div>
+
+        <section class="rail-section">
+          <h2 class="section-heading">Состояние установки</h2>
+          <dl class="meta-list">
+            <div class="meta-row">
+              <dt>Версия на ПК</dt>
+              <dd id="val-installed-ver"><span class="inline-dot dot-warn" aria-hidden="true"></span>Не установлена</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Релиз на GitHub</dt>
+              <dd id="val-remote-ver">Проверка...</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Папка сборки</dt>
+              <dd>
+                <button type="button" class="path-btn" id="btn-quick-dir" title="Нажмите, чтобы выбрать папку установки">
+                  <span class="path-value" id="val-install-dir">—</span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </button>
+              </dd>
+            </div>
+            <div class="meta-row">
+              <dt>Свободно на диске</dt>
+              <dd id="val-free-disk">—</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Экран и VC++</dt>
+              <dd id="val-env">—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="spear-divider" aria-hidden="true"></div>
+
+        <section class="rail-section rail-changelog">
+          <h2 class="section-heading">История обновлений</h2>
+          <div class="changelog-scroll" id="changelog-list">
+            <p class="muted-note">Загружаем список изменений с GitHub...</p>
+          </div>
+        </section>
+
+        <div class="spear-divider" aria-hidden="true"></div>
+
+        <section class="rail-section rail-tools">
+          <h2 class="section-heading">Инструменты</h2>
+          <div class="tool-grid">
+            <button type="button" class="btn-tool" id="btn-verify">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span>Проверить файлы</span>
+            </button>
+            <button type="button" class="btn-tool" id="btn-open-mo2">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                <polyline points="2 17 12 22 22 17"/>
+                <polyline points="2 12 12 17 22 12"/>
+              </svg>
+              <span>Открыть MO2</span>
+            </button>
+            <button type="button" class="btn-tool" id="btn-open-folder">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>Папка сборки</span>
+            </button>
+            <button type="button" class="btn-tool" id="btn-local-install">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="21 8 21 21 3 21 3 8"/>
+                <rect x="1" y="3" width="22" height="5"/>
+                <line x1="10" y1="12" x2="14" y2="12"/>
+              </svg>
+              <span>Установить из папки</span>
+            </button>
+          </div>
+          <label class="seed-toggle" id="seed-toggle-wrap" hidden>
+            <input type="checkbox" id="chk-seeding">
+            <span>Раздавать базу друзьям в фоне</span>
+          </label>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Bottom forged command bar -->
+    <footer class="command-bar">
+      <div class="progress-zone">
+        <div class="status-line">
+          <span class="status-title" id="status-title" role="status" aria-live="polite">Готово к работе</span>
+          <span class="status-metrics" id="status-metrics"></span>
+        </div>
+        <progress id="main-progress" max="100" value="0" aria-labelledby="status-title"></progress>
+        <p class="status-detail" id="status-detail">Выберите папку и нажмите «Установить сборку» или запустите игру.</p>
+      </div>
+
+      <div class="cta-zone">
+        <button type="button" class="btn-cancel" id="btn-cancel" hidden>Отмена</button>
+        <button type="button" class="btn-primary" id="btn-primary">
+          <span class="cta-icon" id="cta-icon" aria-hidden="true"></span>
+          <span id="cta-label">Проверить</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Native Modal Dialog: Launcher Settings -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <form method="dialog" class="modal-form" id="settings-form">
+      <div class="modal-header">
+        <h1 id="settings-title">Настройки лаунчера</h1>
+        <button type="button" class="win-btn" id="btn-close-settings" aria-label="Закрыть настройки">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="6" y1="6" x2="18" y2="18"/>
+            <line x1="18" y1="6" x2="6" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="inp-install-dir">Папка установки сборки</label>
+          <span class="field-hint" id="hint-install-dir">Требуется около 105 ГБ свободного места на SSD (или 165 ГБ, если сохранять архивы для раздачи).</span>
+          <div class="field-row">
+            <input id="inp-install-dir" type="text" aria-describedby="hint-install-dir" required>
+            <button type="button" class="btn-secondary" id="btn-browse-dir">Обзор</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-github-repo">Репозиторий обновлений на GitHub</label>
+          <span class="field-hint" id="hint-github-repo">Формат: владелец/репозиторий (по умолчанию официальный репозиторий Kamen Modpack).</span>
+          <input id="inp-github-repo" type="text" aria-describedby="hint-github-repo" required>
+        </div>
+
+        <div class="field">
+          <label for="inp-github-token">Токен доступа GitHub (если репозиторий приватный)</label>
+          <span class="field-hint" id="hint-github-token">Оставьте пустым для публичного репозитория. Для приватного — укажите выданный read-only токен.</span>
+          <input id="inp-github-token" type="password" autocomplete="off" aria-describedby="hint-github-token" placeholder="Не задан (публичный доступ)">
+        </div>
+
+        <div class="field">
+          <label for="inp-torrent-src">Свой .torrent файл или magnet-ссылка (опционально)</label>
+          <span class="field-hint" id="hint-torrent-src">Если пусто — лаунчер автоматически возьмёт торрент базы из последнего релиза на GitHub.</span>
+          <div class="field-row">
+            <input id="inp-torrent-src" type="text" aria-describedby="hint-torrent-src" placeholder="Автоматически с GitHub">
+            <button type="button" class="btn-secondary" id="btn-browse-torrent">Выбрать .torrent</button>
+          </div>
+        </div>
+
+        <label class="checkbox-field">
+          <input id="inp-keep-seed" type="checkbox">
+          <span>Сохранять скачанные архивы базы после установки, чтобы помогать раздавать сборку друзьям (+60 ГБ)</span>
+        </label>
+
+        <div class="field-actions-inline">
+          <button type="button" class="btn-tool" id="btn-reapply-config">Переприменить разрешение экрана и пути MO2</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-cancel-settings">Отмена</button>
+        <button type="submit" class="btn-primary btn-compact" autofocus>Сохранить настройки</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

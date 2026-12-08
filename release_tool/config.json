@@ -1,0 +1,39 @@
+{
+  "modpack_name": "Kamen Modpack",
+  "github_repo": "zbezhinskiyeduard-create/skyrim-kamen-modpack",
+  "profile_name": "Realism",
+  "mo2_dir": "D:\\Modding\\SkyrimSE\\MO2",
+  "skyrim_dir": "D:\\Games\\Steam\\steamapps\\common\\Skyrim Special Edition",
+  "releases_dir": "D:\\Modding\\SkyrimSE\\Releases",
+  "zstd_level_base": 5,
+  "zstd_level_patch": 11,
+  "mods_chunk_target_gb": 16.0,
+  "torrent_piece_size_mb": 16,
+  "trackers": [
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://exodus.desync.com:6969/announce",
+    "udp://tracker.dler.org:6969/announce",
+    "udp://open.demonii.com:1337/announce",
+    "https://tracker.tamersunion.org:443/announce"
+  ],
+  "preserved_paths": [
+    "MO2/ModOrganizer.ini",
+    "MO2/profiles/Realism/saves/",
+    "MO2/profiles/Realism/skyrimprefs.ini",
+    "MO2/overwrite/ShaderCache/",
+    "MO2/overwrite/SKSE/Plugins/CampfireData/",
+    "MO2/overwrite/SKSE/Plugins/VIGILANT/",
+    "MO2/overwrite/SKSE/Plugins/GLENMORIL/",
+    "MO2/overwrite/SKSE/MMSF.bin",
+    "MO2/overwrite/interface/modex/user/",
+    "MO2/logs/",
+    "MO2/crashDumps/",
+    "MO2/webcache/",
+    "MO2/downloads/",
+    "Stock Game/Data/SKSE/Plugins/",
+    ".kamen_state.json",
+    ".cache/"
+  ]
+}

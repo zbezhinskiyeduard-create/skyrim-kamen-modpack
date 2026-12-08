@@ -1,0 +1,937 @@
+@layer tokens, base, layout, components;
+
+@font-face {
+  font-family: "Sovngarde";
+  src: url("assets/fonts/SovngardeBold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/Inter_24pt-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "InterLocal";
+  src: url("assets/fonts/Inter_24pt-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Nordic Forged Obsidian & Antique Brass Palette */
+    --bg-void: #0A0C10;
+    --bg-stone: #11141C;
+    --bg-elevated: #181D27;
+    --bg-control: #202634;
+
+    --border-hairline: rgba(196, 164, 102, 0.28);
+    --border-strong: rgba(220, 186, 118, 0.58);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+
+    --brass: #CCA55C;
+    --brass-bright: #EAD092;
+    --brass-deep: #8A692F;
+
+    --ink-bone: #EFE9DC;
+    --ink-muted: #A49E91;
+    --ink-dim: #736E64;
+
+    --status-ok: #5CC693;
+    --status-warn: #E2AE55;
+    --status-err: #DC6E64;
+
+    --font-display: "Sovngarde", Georgia, serif;
+    --font-body: "InterLocal", "Segoe UI", system-ui, sans-serif;
+
+    --radius-sharp: 3px;
+  }
+}
+
+@layer base {
+  [hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--bg-void);
+    color: var(--ink-bone);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    line-height: 1.48;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(button, input, a):focus-visible {
+    outline: 2px solid var(--brass-bright);
+    outline-offset: 2px;
+  }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    inline-size: 1px !important;
+    block-size: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+@layer layout {
+  .shell {
+    display: grid;
+    grid-template-rows: 42px 1fr 90px;
+    inline-size: 100vw;
+    block-size: 100vh;
+    background: var(--bg-void);
+    border: 1px solid var(--border-hairline);
+    box-sizing: border-box;
+  }
+
+  /* Custom Window Titlebar */
+  .titlebar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 14px 8px;
+    background: linear-gradient(180deg, #11141C 0%, #0A0C11 100%);
+    border-block-end: 1px solid var(--border-hairline);
+  }
+
+  .titlebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .brand-crest {
+    inline-size: 19px;
+    block-size: 19px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 6px rgba(204, 165, 92, 0.4));
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 15.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-bone);
+  }
+
+  .brand-ver {
+    font-size: 11.5px;
+    color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .titlebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* Split Main Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.46fr) minmax(348px, 0.94fr);
+    min-block-size: 0;
+  }
+
+  /* Left Cinematic Snow Dragon Hero Stage */
+  .hero-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 30px 22px;
+    overflow: hidden;
+    border-inline-end: 1px solid var(--border-hairline);
+  }
+
+  .hero-backdrop {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 82% 44% at 50% 34%,
+        rgba(7, 9, 14, 0.56) 0%,
+        rgba(7, 9, 14, 0.16) 62%,
+        transparent 88%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(9, 11, 16, 0.22) 0%,
+        rgba(9, 11, 16, 0.14) 38%,
+        rgba(9, 11, 16, 0.80) 68%,
+        rgba(9, 11, 15, 0.97) 100%
+      ),
+      linear-gradient(
+        90deg,
+        rgba(9, 11, 15, 0.14) 0%,
+        rgba(9, 11, 15, 0.04) 55%,
+        rgba(12, 15, 22, 0.72) 100%
+      ),
+      url("assets/backdrop.jpg") center 22% / cover no-repeat;
+  }
+
+  .hero-corner {
+    position: absolute;
+    inline-size: 46px;
+    block-size: 46px;
+    opacity: 0.42;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .hero-corner-tl {
+    top: 10px;
+    left: 10px;
+  }
+
+  .hero-corner-tr {
+    top: 10px;
+    right: 10px;
+    transform: scaleX(-1);
+  }
+
+  .hero-logo-wrap {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: 10px 6px;
+  }
+
+  .hero-logo {
+    display: block;
+    inline-size: 94%;
+    max-inline-size: 560px;
+    block-size: auto;
+    filter:
+      drop-shadow(0 10px 28px rgba(0, 0, 0, 0.95))
+      drop-shadow(0 2px 10px rgba(0, 0, 0, 0.8));
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 11px;
+    inline-size: 100%;
+  }
+
+  .hero-tagline {
+    margin: 0;
+    color: rgba(239, 233, 220, 0.92);
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 1.54;
+    max-inline-size: 52ch;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+  }
+
+  /* Right Forged Stone Rail */
+  .rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #131720 0%, #0E1118 100%);
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .rail-stone-tex {
+    position: absolute;
+    inset: 0;
+    background: url("assets/stone_bg.jpg") center / cover no-repeat;
+    opacity: 0.14;
+    mix-blend-mode: luminosity;
+    pointer-events: none;
+  }
+
+  .rail-section {
+    position: relative;
+    z-index: 1;
+    padding: 15px 20px;
+  }
+
+  .rail-changelog {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rail-tools {
+    background: rgba(8, 10, 14, 0.42);
+    padding-block: 14px 16px;
+  }
+
+  /* Bottom Forged Command Bar */
+  .command-bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 24px;
+    padding-inline: 24px;
+    background: linear-gradient(180deg, #12161F 0%, #0B0D12 100%);
+    border-block-start: 1px solid var(--border-hairline);
+    box-shadow: inset 0 1px 0 rgba(234, 208, 146, 0.08);
+  }
+}
+
+@layer components {
+  /* Titlebar GitHub connection status pill */
+  .conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: 6px;
+    padding: 2px 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    border-radius: 2px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .status-dot,
+  .inline-dot {
+    display: inline-block;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--ink-dim);
+    flex-shrink: 0;
+  }
+
+  .inline-dot {
+    margin-inline-end: 6px;
+    vertical-align: middle;
+  }
+
+  .conn-pill[data-state="ok"] .status-dot,
+  .dot-ok {
+    background: var(--status-ok);
+    box-shadow: 0 0 7px rgba(92, 198, 147, 0.65);
+  }
+
+  .conn-pill[data-state="no_release"] .status-dot,
+  .conn-pill[data-state="checking"] .status-dot,
+  .dot-warn {
+    background: var(--brass);
+    box-shadow: 0 0 7px rgba(204, 165, 92, 0.55);
+  }
+
+  .conn-pill[data-state="private_or_missing"] .status-dot {
+    background: var(--status-warn);
+  }
+
+  .conn-pill[data-state="offline"] .status-dot,
+  .dot-err {
+    background: var(--status-err);
+  }
+
+  /* Hero edition feature chips */
+  .edition-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .edition-chip {
+    padding: 4px 10px;
+    background: rgba(13, 16, 23, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(204, 165, 92, 0.30);
+    border-radius: 2px;
+    font-size: 12px;
+    color: var(--brass-bright);
+    letter-spacing: 0.01em;
+  }
+
+  /* Ornamental Nordic spear divider */
+  .spear-divider {
+    position: relative;
+    z-index: 1;
+    block-size: 12px;
+    margin-inline: 18px;
+    background: url("assets/divider_spear.png") center / 100% 100% no-repeat;
+    opacity: 0.62;
+  }
+
+  .section-heading {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brass-bright);
+    letter-spacing: 0.03em;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Metadata rows */
+  .meta-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.8px;
+  }
+
+  .meta-row dt {
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .meta-row dd {
+    margin: 0;
+    color: var(--ink-bone);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .path-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-inline-size: 218px;
+    padding: 2px 7px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid transparent;
+    border-radius: 2px;
+    color: var(--ink-bone);
+    font-size: 12.2px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .path-btn:hover:not(:disabled) {
+    background: rgba(204, 165, 92, 0.10);
+    border-color: var(--border-hairline);
+    color: var(--brass-bright);
+  }
+
+  .path-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status-ok { color: var(--status-ok); }
+  .status-warn { color: var(--status-warn); }
+  .status-err { color: var(--status-err); }
+
+  /* Changelog feed */
+  .changelog-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-inline-end: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(204, 165, 92, 0.38) transparent;
+  }
+
+  .changelog-item {
+    padding: 8px 10px 8px 12px;
+    background: rgba(10, 12, 17, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-inline-start: 2px solid var(--brass);
+    border-radius: 2px;
+  }
+
+  .changelog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-block-end: 3px;
+  }
+
+  .changelog-ver {
+    font-weight: 600;
+    font-size: 12.8px;
+    color: var(--ink-bone);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .changelog-date {
+    font-size: 11px;
+    color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .changelog-notes {
+    margin: 0;
+    font-size: 12.2px;
+    color: var(--ink-muted);
+    line-height: 1.46;
+    white-space: pre-line;
+  }
+
+  .muted-note {
+    margin: 0;
+    padding: 10px 12px;
+    background: rgba(10, 12, 17, 0.42);
+    border: 1px dashed rgba(204, 165, 92, 0.22);
+    border-radius: 2px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    line-height: 1.48;
+  }
+
+  /* Refined compact notice banners inside hero */
+  .notice-banner {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 13px;
+    background: rgba(15, 18, 25, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-hairline);
+    border-inline-start: 3px solid var(--brass);
+    border-radius: var(--radius-sharp);
+  }
+
+  .notice-info {
+    border-color: rgba(204, 165, 92, 0.34);
+    border-inline-start-color: var(--brass-bright);
+  }
+
+  .notice-warn {
+    border-color: rgba(226, 174, 85, 0.36);
+    border-inline-start-color: var(--status-warn);
+  }
+
+  .notice-error {
+    border-color: rgba(220, 110, 100, 0.40);
+    border-inline-start-color: var(--status-err);
+  }
+
+  .notice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12.2px;
+  }
+
+  .notice-text strong {
+    font-weight: 600;
+    color: var(--ink-bone);
+  }
+
+  .notice-text span {
+    color: var(--ink-muted);
+  }
+
+  /* Window control buttons */
+  .win-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 32px;
+    min-block-size: 28px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sharp);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .win-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--brass-bright);
+  }
+
+  .win-close:hover:not(:disabled) {
+    background: rgba(217, 105, 95, 0.88);
+    color: #fff;
+  }
+
+  /* Forged Stone Tool Buttons with Icons */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-tool,
+  .btn-secondary,
+  .btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-block-size: 34px;
+    padding: 6px 11px;
+    background: linear-gradient(180deg, #1D222E 0%, #151923 100%);
+    border: 1px solid rgba(196, 164, 102, 0.22);
+    border-radius: var(--radius-sharp);
+    font-size: 12.3px;
+    font-weight: 600;
+    color: var(--ink-bone);
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .btn-tool {
+    justify-content: flex-start;
+    padding-inline: 11px;
+  }
+
+  .btn-tool svg {
+    color: var(--brass);
+    flex-shrink: 0;
+  }
+
+  .btn-tool:hover:not(:disabled),
+  .btn-secondary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #242A39 0%, #1A1F2B 100%);
+    border-color: var(--border-strong);
+    color: var(--brass-bright);
+  }
+
+  .btn-cancel {
+    min-block-size: 46px;
+    padding-inline: 18px;
+    border-color: rgba(220, 110, 100, 0.48);
+    color: #F4B3AD;
+  }
+
+  .btn-cancel:hover:not(:disabled) {
+    background: rgba(220, 110, 100, 0.16);
+    border-color: var(--status-err);
+  }
+
+  /* Signature Forged Antique-Brass Primary CTA */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-inline-size: 224px;
+    min-block-size: 48px;
+    padding: 10px 26px;
+    background: linear-gradient(180deg, #D8B468 0%, #B78F42 52%, #97722E 100%);
+    border: 1px solid var(--brass-bright);
+    border-radius: var(--radius-sharp);
+    color: #110E08;
+    font-family: var(--font-display);
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 224, 0.55),
+      inset 0 -1px 0 rgba(68, 48, 14, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.55),
+      0 0 22px rgba(204, 165, 92, 0.14);
+    transition: filter 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 232, 0.65),
+      inset 0 -1px 0 rgba(68, 48, 14, 0.45),
+      0 6px 22px rgba(0, 0, 0, 0.6),
+      0 0 28px rgba(216, 180, 104, 0.28);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .cta-icon {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .btn-primary.btn-compact {
+    min-inline-size: 156px;
+    min-block-size: 36px;
+    padding: 6px 18px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .seed-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 10px;
+    font-size: 12.2px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .seed-toggle input,
+  .checkbox-field input {
+    accent-color: var(--brass);
+    inline-size: 15px;
+    block-size: 15px;
+    cursor: pointer;
+  }
+
+  /* Command bar progress zone & styled native <progress> */
+  .progress-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  .status-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .status-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-bone);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status-metrics {
+    font-size: 12.5px;
+    color: var(--brass-bright);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .status-detail {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cta-zone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Native <progress> styled per Modern Web Guidance */
+  progress {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 8px;
+    border: 0 solid;
+    border-radius: 2px;
+    overflow: clip;
+    background: #171B25;
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(196, 164, 102, 0.16);
+    container-type: inline-size;
+    --progress-bar-indeterminate-size: 28%;
+    --progress-bar-indeterminate-duration: 1.4s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    progress {
+      --progress-bar-indeterminate-duration: 8s;
+    }
+  }
+
+  progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  progress::-webkit-progress-value {
+    background: linear-gradient(90deg, var(--brass-deep) 0%, var(--brass) 55%, var(--brass-bright) 100%);
+    border-radius: 2px;
+    transition: inline-size 180ms ease;
+    animation: var(--progress-bar-animation, revert-rule);
+  }
+
+  progress:indeterminate {
+    --progress-bar-animation: progress-indeterminate var(--progress-bar-indeterminate-duration) infinite linear;
+  }
+
+  @keyframes progress-indeterminate {
+    from, to {
+      inline-size: var(--progress-bar-indeterminate-size);
+      margin-right: auto;
+    }
+    from { translate: -100%; }
+    to   { translate: 100cqi; }
+  }
+
+  /* Native Modal <dialog> per Modern Web Guidance */
+  dialog {
+    padding: 0;
+    inline-size: min(560px, 92vw);
+    background: var(--bg-stone);
+    color: var(--ink-bone);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sharp);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82);
+  }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: rgba(5, 6, 9, 0.78);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-block-end: 1px solid var(--border-hairline);
+    background: #0D1017;
+  }
+
+  .modal-header h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    color: var(--brass-bright);
+  }
+
+  .modal-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-block-size: 64vh;
+    overflow-y: auto;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-bone);
+  }
+
+  .field-hint {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .field input[type="text"],
+  .field input[type="password"] {
+    min-block-size: 34px;
+    padding: 6px 10px;
+    background: var(--bg-void);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sharp);
+    font-size: 13px;
+    color: var(--ink-bone);
+    user-select: text;
+  }
+
+  .field input:focus {
+    border-color: var(--brass-bright);
+  }
+
+  .checkbox-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .field-actions-inline {
+    padding-block-start: 4px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px;
+    border-block-start: 1px solid var(--border-subtle);
+    background: #0D1017;
+  }
+}
